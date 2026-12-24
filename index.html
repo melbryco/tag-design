@@ -54,7 +54,7 @@
   .row input{flex:1 1 180px;font:inherit;padding:9px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
   #codeMsg{margin:8px 0 0;font-weight:700}
   #nameIn{width:100%;font:400 24px 'Lilita One',sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
-  #nameBox{margin-top:12px}
+  #nameBox,#backFaceBox{margin-top:12px}
   #nameFull{margin:8px 0 0;font-weight:700}
   #nameHint,.hint{margin:6px 0 0;font-size:14px}
   #backFace,#backName{display:block;width:100%;font:400 18px/1.35 'Lilita One',sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);resize:none}
@@ -88,7 +88,6 @@
       </div>
       <p id="count" role="status"></p>
       <div class="bar">
-        <button class="btn" id="surprise" type="button">Surprise me</button>
         <button class="btn" id="reset" type="button">Start over</button>
       </div>
     </div>
@@ -98,24 +97,40 @@
       <div id="groups" class="panel"></div>
       <section class="step">
         <h2>Text</h2>
-        <h3>Name on the front</h3>
-        <div class="row" role="group" aria-label="Name on the front">
-          <button class="btn" id="nameOff" type="button">No Name</button>
-          <button class="btn" id="nameOn" type="button">Include Name</button>
-        </div>
+        <h3>Name Tag</h3>
+          <div class="row" role="group" aria-label="Name Tag">
+            <button class="btn" id="nameOn" type="button">Yes</button>
+            <button class="btn" id="nameOff" type="button">No</button>
+          </div>
         <div id="nameBox">
           <input id="nameIn" aria-label="Your pet's name" maxlength="8" placeholder="Your pet's name" autocomplete="off" spellcheck="false" aria-describedby="nameHint">
           <p id="nameHint" role="status"></p>
           <p id="nameFull" role="status" hidden>The letters are white, and this tag already has 7 colours. Reuse a colour somewhere to make room for the name.</p>
           <div id="nameColours"></div>
+          <div id="backNameBox">
+            <h3><label for="backName">Back of name tag</label></h3>
+            <input id="backName" placeholder="e.g. phone number" autocomplete="off" spellcheck="false">
+            <p class="hint">Up to 8 letters or numbers. Spaces don't count.</p>
+          </div>
         </div>
-        <h3><label for="backFace">Bottom of the face</label></h3>
-        <textarea id="backFace" rows="2" autocomplete="off" spellcheck="false"></textarea>
-        <div id="backNameBox">
-          <h3><label for="backName">Bottom of the name shape, such as your phone number</label></h3>
-          <input id="backName" maxlength="16" autocomplete="off" spellcheck="false">
+        <h3>NFC pet tag</h3>
+          <div class="row" role="group" aria-label="NFC pet tag">
+            <button class="btn" id="nfcOn" type="button">Yes</button>
+            <button class="btn" id="nfcOff" type="button">No</button>
+          </div>
+        <p class="hint" id="nfcNote">The back of the face will say "NFC, Tap Phone".</p>
+        <div id="backBox">
+          <h3>Back of face text</h3>
+          <div class="row" role="group" aria-label="Back of face text">
+            <button class="btn" id="backOn" type="button">Yes</button>
+            <button class="btn" id="backOff" type="button">No</button>
+          </div>
+          <div id="backFaceBox">
+            <textarea id="backFace" rows="2" aria-label="Back of face text" placeholder="e.g. phone number, name of pet" autocomplete="off" spellcheck="false"></textarea>
+            <p class="hint">Up to 2 lines of 12 letters or numbers.</p>
+          </div>
         </div>
-        <p class="hint">Up to 2 lines of 12 on the face, and 16 on the name shape. Your design code includes this text.</p>
+        <div id="backColours"></div>
       </section>
       <section class="done">
         <h2>Happy with it?</h2>
@@ -202,7 +217,8 @@ const viewOf = s => s.name ? NAMED_VIEW : VIEW;
 const MAX_COLOURS = 7;   // tools on the printer
 const SIZE = 0.25 * 0.55;   // the finished tag compared with the artwork
 const MAX_LETTERS = 8;
-const BACK = { face: { lines: 2, letters: 12, start: "NFC\nTap Phone" }, name: { lines: 1, letters: 16, start: "" } };   // text on the bottom
+const BACK = { face: { lines: 2, letters: 12 }, name: { lines: 1, letters: 8, spaces: true } };   // text on the back
+const NFC_TEXT = "NFC\nTap Phone";   // always on the back of the face of an NFC tag
 const NAME_WIDTH = 920;   // longer names shrink to this, which keeps them clear of the round ends
 const NAME_TOP = 1188;   // just under the chin: accents on capitals shrink the name to stay below it
 const KEY = "melbry-tag-design";
@@ -217,15 +233,19 @@ const nice = s => LABELS[s] || (s[0].toUpperCase() + s.slice(1)).replace(/[-_]/g
 /* The name as typed, without anything the tag can't show. */
 const tidy = text => [...text.normalize("NFC").replace(/[\u2018\u2019]/g, "'")].filter(c => c in ART.font.glyphs).slice(0, MAX_LETTERS).join("");
 
-const tidyBack = (text, { lines, letters }) => text.normalize("NFC").replace(/[\u2018\u2019]/g, "'").split("\n").slice(0, lines)
-  .map(l => [...l].filter(c => c in ART.font.glyphs || c in ART.font.marks).slice(0, letters).join("")).join("\n");
+/* spaces: they don't count towards the limit, but only one in a row is kept. */
+const tidyBack = (text, { lines, letters, spaces }) => text.normalize("NFC").replace(/[\u2018\u2019]/g, "'").split("\n").slice(0, lines).map(l => {
+  const ok = [...(spaces ? l.replace(/ +/g, " ") : l)].filter(c => c in ART.font.glyphs || c in ART.font.marks);
+  let left = letters;
+  return ok.filter(c => spaces && c === " " ? left > 0 : left-- > 0).join("");
+}).join("\n");
 const trimBack = text => text.split("\n").map(l => l.trim()).join("\n").trim();
 const inCode = text => encodeURIComponent(text).replace(/[-.]/g, c => c === "-" ? "%2D" : "%2E");
 
 const tintKey = (g, n) => GROUPS[g].shared || g + n;
 
 function start() {
-  const s = { base: bases[0], fur: "ivorywhite", ears: "ivorywhite", inner: "sakurapink", name: "", plate: "mandarinorange", text: LETTERS, backFace: BACK.face.start, backName: BACK.name.start, pick: {}, tint: {} };
+  const s = { base: bases[0], fur: "ivorywhite", ears: "ivorywhite", inner: "sakurapink", name: "", plate: "mandarinorange", text: LETTERS, nfc: true, backFace: NFC_TEXT, backTint: null, backName: "", pick: {}, tint: {} };
   for (const g of groups) {
     s.pick[g] = GROUPS[g].optional ? [] : [names(g).includes("default") ? "default" : names(g)[0]];
     for (const n of names(g)) s.tint[tintKey(g, n)] = GROUPS[g].colour;
@@ -233,10 +253,11 @@ function start() {
   return s;
 }
 let state = start();
-let named = false;   // Include Name is on. The design itself has a name only once one is typed.
+let named = false;   // Name Tag is on. The design itself has a name only once one is typed.
+let backed = false;   // Back of face text is on, for a tag without NFC
 const typed = () => tidy($("nameIn").value).trim();
 function load(s) {   // show a whole design
-  state = s; named = !!s.name; $("nameIn").value = s.name; $("backFace").value = s.backFace; $("backName").value = s.backName;
+  state = s; named = !!s.name; $("nameIn").value = s.name; backed = !s.nfc && !!s.backFace; $("backFace").value = s.nfc ? "" : s.backFace; $("backName").value = s.backName;
   render();
 }
 
@@ -245,7 +266,8 @@ function toCode(s) {
   const out = ["MB1", "base-" + s.base, ...PARTS.map(p => p.key + "-" + s[p.key])];
   for (const g of groups) for (const n of s.pick[g]) out.push(g.toLowerCase() + "-" + n + "-" + s.tint[tintKey(g, n)]);
   if (s.name) out.push(["name", inCode(s.name), s.plate, s.text].join("-"));
-  if (s.backFace !== BACK.face.start) out.push("facetext-" + inCode(s.backFace));
+  if (!s.nfc) out.push("facetext-" + inCode(s.backFace) + (s.backFace && s.backTint === backColour(s) ? "-" + s.backTint : ""));   // no facetext means an NFC tag
+  else if (s.backTint && s.backTint === backColour(s)) out.push("nfc-" + s.backTint);
   if (s.name && s.backName) out.push("nametext-" + inCode(s.backName));
   return out.join(".");
 }
@@ -263,12 +285,18 @@ function fromCode(text) {   // returns null unless every piece is known
       try { s.name = decodeURIComponent(name); } catch (e) { return null; }
       if (more.length || !s.name || s.name !== tidy(s.name).trim() || ![LETTERS, ...PLATE].includes(plate) || !COAT.includes(text)) return null;
       if (plate !== LETTERS) s.plate = plate;   // older codes could have other letter colours
+    } else if (key === "nfc") {   // the colour of the NFC text
+      if (!COLOURS.some(c => c.id === val)) return null;
+      s.backTint = val;
     } else if (key === "facetext" || key === "nametext") {
-      const face = key === "facetext";
+      const face = key === "facetext", [words, tint, ...more] = val.split("-");
       let text;
-      try { text = decodeURIComponent(val); } catch (e) { return null; }
-      if (text !== trimBack(tidyBack(text, face ? BACK.face : BACK.name))) return null;
+      try { text = decodeURIComponent(words); } catch (e) { return null; }
+      if (more.length || tint !== undefined && !(face && text && COLOURS.some(c => c.id === tint))) return null;
+      if (tint) s.backTint = tint;
+      if (text !== trimBack(tidyBack(text, face ? BACK.face : { lines: 1, letters: 16 }))) return null;
       s[face ? "backFace" : "backName"] = text;
+      if (face) s.nfc = false;   // older codes can have up to 16 letters on the name tag
     } else if (groups.includes(g)) {
       const j = val.lastIndexOf("-"), n = val.slice(0, j), c = val.slice(j + 1);
       if (!names(g).includes(n) || (!GROUPS[g].fixed && !GROUPS[g].palette.includes(c))) return null;
@@ -335,7 +363,7 @@ const TAG = {   // millimetres
   step: 0.6,      // how far each feature stands above what is under it
   plate: 2, letters: 1,
   ring: { outside: 6, hole: 3, height: 2, above: 1.44 },   // above: from the top of the head to the middle of the hole
-  back: { depth: 0.5, size: 6.05, up: 12.58, width: 27, line: 1.05 },   // text on the bottom; up: from the chin
+  back: { depth: 0.5, size: 6.05, up: 12.58, width: 27, line: 1.05, name: { size: 10, sides: 1.5, edge: 1.2 } },   // text on the bottom; up: from the chin
 };
 const MM = 25.4 / 96 * SIZE;   // one artwork unit in millimetres, at 96 units per inch
 const CHIN = 1178;   // the chin is at this height on every base
@@ -433,8 +461,9 @@ function raise(mesh, loops, z0, z1) {
 const solid = (loops, z0, z1) => raise({ v: [], t: [] }, loops, z0, z1);
 const circle = (x, y, d) => Array.from({ length: 96 }, (_, i) => [x + d / 2 * Math.cos(i * Math.PI / 48), y + d / 2 * Math.sin(i * Math.PI / 48)]);
 
-/* Text for the bottom, readable as is; the file flips it over. Shrinks to the width given. */
-function backText(text, size, room) {
+/* Text for the bottom, readable as is; the file flips it over. Shrinks to the width given,
+   and so that nothing is further than tall from the middle. */
+function backText(text, size, room, tall = Infinity) {
   const glyphs = { ...ART.font.glyphs, ...ART.font.marks }, { em, cap, kern } = ART.font;
   const lines = text.split("\n").map(l => [...l.normalize("NFC")].filter(c => glyphs[c])).filter(l => l.some(c => glyphs[c][1]));
   if (!lines.length) return null;
@@ -449,6 +478,8 @@ function backText(text, size, room) {
       return glyphs[c][1] ? loopsOf({ d: glyphs[c][1] }, ([px, py]) => [at + px / em * size, y - py / em * size]) : [];
     });
   });
+  const reach = Math.max(...loops.flat().map(p => Math.abs(p[1])));
+  if (reach > tall) return backText(text, size * tall / reach - 0.01, room, tall);
   return { text: lines.map(l => l.join("")).join("\n"), size, mesh: solid(loops, -TAG.back.depth / 2, TAG.back.depth / 2) };
 }
 
@@ -457,7 +488,7 @@ function tagParts(s) {
   const shapes = (list, part) => list.filter(p => !part || p.part === part).flatMap(p => loopsOf(p));
   const base = ART.bases[s.base], ears = shapes(base, "outerear"), head = shapes(base, "head");
   const split = s.pick.BICOLOUR?.[0], upper = split && shapes(ART.upper[split][s.base]), lower = split && shapes(ART.groups.BICOLOUR[split][s.base]);
-  const under = split ? s.tint[tintKey("BICOLOUR", split)] : s.fur;
+  const under = floorOf(s);
   const { bottom, step } = TAG, out = [];
   const add = (name, colour, mesh, more) => out.push({ name, colour, mesh, ...more });
 
@@ -485,7 +516,7 @@ function tagParts(s) {
     add({ EYES: "Eyes", MOUTH: "Nose, mouth and whiskers" }[g] || nice(n), s.tint[tintKey(g, n)], mesh);
   }
   if (s.name) {
-    add("Name shape", s.plate, solid(shapes(ART.name.plate), 0, TAG.plate));
+    add("Name Tag", s.plate, solid(shapes(ART.name.plate), 0, TAG.plate));
     const letters = { v: [], t: [] };
     for (const p of letterShapes(s.name)) raise(letters, loopsOf(p), TAG.plate, TAG.plate + TAG.letters);
     add("Name " + s.name, s.text, letters);
@@ -493,11 +524,11 @@ function tagParts(s) {
   const top = Math.max(...head[0].map(p => p[1])) + TAG.ring.above;
   add("Keyring loop", under, solid([circle(0, top, TAG.ring.outside)], 0, TAG.ring.height), { ring: top });
   const flip = (text, y, colour) => text && add("text_shape", colour, text.mesh, { text, matrix: `-1 0 0 0 1 0 0 0 -1 0 ${y.toFixed(4)} ${TAG.back.depth / 2}` });
-  const other = [...(s.name ? [s.plate, s.text] : []), ...used(s)].find(c => c !== under);
-  flip(backText(s.backFace, TAG.back.size, TAG.back.width), TAG.back.up, other);
+  flip(backText(s.backFace, TAG.back.size, TAG.back.width), TAG.back.up, backColour(s));
   if (s.name) {
     const ys = loopsOf(ART.name.plate[0])[0].map(p => p[1]), xs = loopsOf(ART.name.plate[0])[0].map(p => p[0]);
-    flip(backText(s.backName, TAG.back.size, Math.max(...xs) - Math.min(...xs) - 3), (Math.max(...ys) + Math.min(...ys)) / 2, s.text);
+    const { size, sides, edge } = TAG.back.name, high = Math.max(...ys), low = Math.min(...ys);
+    flip(backText(s.backName, size, Math.max(...xs) - Math.min(...xs) - 2 * sides, (high - low) / 2 - edge), (high + low) / 2, s.text);
   }
   add("Keyring hole", null, solid([circle(0, top, TAG.ring.hole)], 0, TAG.ring.height), { kind: "negative_part" });
   return out;
@@ -613,7 +644,10 @@ function recolour(s, key, v) {   // the design after tapping a colour
   return key in s ? { ...s, [key]: v } : { ...s, tint: { ...s.tint, [key]: v } };
 }
 /* Colours that would take the tag over the limit can't be tapped. */
-const blocked = (key, v) => used(recolour(state, key, v)).size > MAX_COLOURS;
+const blocked = (key, v) => {
+  const s = recolour(state, key, v);
+  return used(key === "backTint" ? { ...s, backFace: s.backFace || "a" } : s).size > MAX_COLOURS;   // count it before any text is typed
+};
 const swatches = (label, key, now, palette) => `<h3>${label}: <span>${COLOURS.find(c => c.id === now).name}</span></h3><div class="swatches">${
   palette.map(id => COLOURS.find(c => c.id === id)).map(c => `<button class="sw" type="button" data-colour="${key}" data-v="${c.id}"${c.id !== now && blocked(key, c.id) ? " disabled" : ""}
     aria-pressed="${c.id === now}" aria-label="${c.name}" title="${c.name}"><i style="background:${c.hex}"></i></button>`).join("")}</div>`;
@@ -639,9 +673,17 @@ function choose(old, opt, v) {   // the design after tapping an option
   const free = [...used(old)].filter(c => GROUPS[opt].palette?.includes(c) && c !== old.fur);
   return [...free, old.tint[key]].map(c => recolour(plain, key, c)).find(t => used(t).size <= MAX_COLOURS) || old;
 }
-function used(s) {   // the different colours in a design
+const floorOf = s => s.pick.BICOLOUR?.length ? s.tint[tintKey("BICOLOUR", s.pick.BICOLOUR[0])] : s.fur;   // the colour of the back
+function front(s) {   // the different colours, without the text on the back
   return new Set([...PARTS.map(p => s[p.key]), ...groups.flatMap(g => s.pick[g].map(n => s.tint[tintKey(g, n)])), ...(s.name ? [s.plate, s.text] : [])]);
 }
+/* Text on the back of the face: the chosen colour, or else one already on the tag that shows up. */
+const backColour = s => s.backTint && s.backTint !== floorOf(s) ? s.backTint
+  : [...(s.name ? [s.plate, s.text] : []), ...front(s)].find(c => c !== floorOf(s));
+function used(s) {   // the different colours in a design
+  return s.backFace ? front(s).add(backColour(s)) : front(s);
+}
+const roomy = s => used(s).size > MAX_COLOURS ? { ...s, backTint: null } : s;   // no room for the chosen text colour
 function rename(old, name) {   // the design after typing a name; without it if the white letters don't fit
   const s = { ...old, name }, fits = t => used(t).size <= MAX_COLOURS;
   if (fits(s)) return s;
@@ -692,12 +734,18 @@ function render() {
     const parts = groups.filter(x => x === g || GROUPS[x].step === g);
     return `<section class="step"><h2>${GROUPS[g].label}</h2>${parts.map(cards).join("")}${tints(parts)}</section>`;
   }).join("");
-  $("nameOff").setAttribute("aria-pressed", !named);
-  $("nameOn").setAttribute("aria-pressed", named);
+  for (const [id, on] of [["nfc", state.nfc], ["back", backed], ["name", named]]) {
+    $(id + "On").setAttribute("aria-pressed", on);
+    $(id + "Off").setAttribute("aria-pressed", !on);
+  }
+  $("nfcNote").hidden = !state.nfc;
+  $("backBox").hidden = state.nfc;
+  $("backFaceBox").hidden = !backed;
+  $("backColours").innerHTML = state.nfc || backed ? swatches("Text colour", "backTint", backColour(state), COLOURS.map(c => c.id).filter(c => c !== floorOf(state))) : "";
   $("nameBox").hidden = !named;
   $("backNameBox").hidden = !state.name;
   $("nameFull").hidden = !named || !!state.name || !typed();
-  $("nameColours").innerHTML = state.name ? swatches("Name shape", "plate", state.plate, PLATE) : "";
+  $("nameColours").innerHTML = state.name ? swatches("Name Tag", "plate", state.plate, PLATE) : "";
   const count = used(state).size;
   $("count").textContent = `${count} of ${MAX_COLOURS} colours used` + (count === MAX_COLOURS ? ". Faded colours would go over the limit." : "");
   $("code").textContent = toCode(state);
@@ -709,7 +757,10 @@ document.querySelector(".panel").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const { shape, colour, opt, v } = b.dataset;
   if (shape) state.base = shape;
-  else if (colour) state = recolour(state, colour, v);
+  else if (colour) {
+    state = recolour(state, colour, v);
+    if (colour === "backTint") solidView?.turn(true);
+  }
   else if (opt) {
     state = choose(state, opt, v);
   } else return;
@@ -718,8 +769,8 @@ document.querySelector(".panel").addEventListener("click", e => {
 });
 const HINT = `Up to ${MAX_LETTERS} letters, numbers, spaces, hyphens or apostrophes.`;
 $("nameHint").textContent = HINT;
-$("nameOff").onclick = () => { named = false; state = rename(state, ""); render(); };
-$("nameOn").onclick = () => { named = true; state = rename(state, typed()); render(); $("nameIn").focus(); };
+$("nameOff").onclick = () => { named = false; state = rename(state, ""); solidView?.turn(false); render(); };
+$("nameOn").onclick = () => { named = true; state = rename(state, typed()); solidView?.turn(false); render(); $("nameIn").focus(); };
 $("nameIn").oninput = e => {
   if (e.isComposing) return;   // still choosing an accent or character
   const raw = $("nameIn").value, clean = tidy(raw);
@@ -729,12 +780,22 @@ $("nameIn").oninput = e => {
   solidView?.turn(false);   // names are on the front
   render();
 };
+function backOfFace(nfc, on) {   // the back of the face after one of its choices
+  backed = on;
+  state = roomy({ ...state, nfc, backFace: nfc ? NFC_TEXT : on ? trimBack(tidyBack($("backFace").value, BACK.face)) : "" });
+  solidView?.turn(true);
+  render();
+}
+$("nfcOn").onclick = () => backOfFace(true, backed);
+$("nfcOff").onclick = () => backOfFace(false, backed);
+$("backOff").onclick = () => backOfFace(false, false);
+$("backOn").onclick = () => { backOfFace(false, true); $("backFace").focus(); };
 for (const [id, limits] of [["backFace", BACK.face], ["backName", BACK.name]]) {
   const typing = e => {
     if (e.isComposing) return;
     const raw = $(id).value, clean = tidyBack(raw, limits), caret = $(id).selectionStart - (raw.length - clean.length);
     if (clean !== raw) { $(id).value = clean; $(id).setSelectionRange(caret, caret); }
-    state = { ...state, [id]: trimBack(clean) };
+    state = roomy({ ...state, [id]: trimBack(clean) });
     solidView?.turn(true);
     render();
   };
@@ -744,20 +805,6 @@ for (const [id, limits] of [["backFace", BACK.face], ["backName", BACK.name]]) {
 $("flip").onclick = () => solidView.turn(!solidView.bottom);
 $("nameIn").addEventListener("compositionend", e => $("nameIn").oninput(e));
 $("reset").onclick = () => load(start());
-$("surprise").onclick = () => {
-  const any = a => a[Math.floor(Math.random() * a.length)];
-  do {
-    state.base = any(bases);
-    state.fur = any(COAT);
-    state.ears = Math.random() < .5 ? state.fur : any(COAT);
-    for (const g of groups) {
-      state.pick[g] = GROUPS[g].optional && Math.random() < .4 ? [] : [any(names(g))];
-      if (!GROUPS[g].fixed) for (const n of names(g)) state.tint[tintKey(g, n)] = any(GROUPS[g].palette.filter(c => c !== state.fur));
-    }
-    if (state.name) state.plate = any(PLATE);
-  } while (used(state).size > MAX_COLOURS);
-  render();
-};
 $("codeForm").onsubmit = e => {
   e.preventDefault();
   const s = fromCode($("codeIn").value.match(/MB1\.\S+/)?.[0] || "");
@@ -769,8 +816,9 @@ $("copy").onclick = async () => {
     ...PARTS.map(p => p.label + ": " + COLOURS.find(c => c.id === state[p.key]).name),
     ...groups.flatMap(g => state.pick[g].map(n => `${GROUPS[g].label}: ${nice(n)}, ${COLOURS.find(c => c.id === state.tint[tintKey(g, n)]).name}`)),
     ...(state.name ? [`Name: ${state.name}, white letters on ${COLOURS.find(c => c.id === state.plate).name}`] : []),
-    ...(state.backFace ? ["Bottom of the face: " + state.backFace.replace("\n", " / ")] : []),
-    ...(state.name && state.backName ? ["Bottom of the name shape: " + state.backName] : []),
+    "NFC pet tag: " + (state.nfc ? "Yes" : "No"),
+    ...(state.backFace ? ["Back of face text: " + state.backFace.replace("\n", " / ") + ", in " + COLOURS.find(c => c.id === backColour(state)).name] : []),
+    ...(state.name && state.backName ? ["Back of name tag: " + state.backName] : []),
     "Code: " + toCode(state)];
   let msg = "Copied!";
   try { await navigator.clipboard.writeText(lines.join("\n")); } catch (e) { msg = "Select the code to copy it"; }
