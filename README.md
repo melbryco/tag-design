@@ -1,9 +1,25 @@
-# MelBry.co pet tag customiser
+# Taggies pages
 
-One static page, served by GitHub Pages at https://tagdesign.melbry.co
+Static pages, served by GitHub Pages at https://taggies.melbry.co. A change on `main` goes live by itself after a minute or two.
 
-- `index.html`: the whole page. Drawings, colours and options are all inside it.
-- `CNAME`: the web address GitHub Pages serves the page from. Keep it.
+| Address | File | What it is |
+|---|---|---|
+| `/` | `index.html` | Sends visitors to `/design` |
+| `/design` | `design/index.html` | Design your pet tag |
+| `/nfc` | `nfc/index.html` | NFC tag page: the owner's form, and the page a finder sees |
+| `/nfc/setup` | `nfc/setup.html` | Setup guide, opened by the QR code on the Taggies card |
 
-Colours are in the `COLOURS`, `COAT` and `EYES` lists. Don't rename an existing colour `id` once customers have design codes, because the codes store those ids.
+`CNAME` is the web address GitHub Pages serves from. Keep it.
 
+## Design page
+
+Drawings, colours and options are all inside the page. Don't rename an existing colour `id` once customers have design codes, because the codes store those ids.
+
+## NFC page
+
+The colours, text and inputs are in the `tag-config` block. The layout and lettering are in the `<style>` block at the top.
+
+Two things would break tags already written, so never change them once tags are sold:
+
+- **The address.** Tags hold the full web address, so the page has to stay at taggies.melbry.co/nfc.
+- **Slots.** Each input has a permanent `slot` number. Adding, removing or reordering inputs is safe, but never renumber a slot or give an old number to a new input. Slots 4, 7 and 8 belonged to the removed vet clinic inputs and stay reserved. Slot 9 is blood type. New inputs start from `nextSlot`.
