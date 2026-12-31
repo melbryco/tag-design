@@ -86,6 +86,7 @@
   .top #logo{width:150px;margin:0}
   .top nav{display:flex;gap:8px 20px}
   .top nav a{font-weight:800;text-decoration:none;padding:10px 0}
+  .inShop .top{display:none}
   .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;align-items:start}
   #slides{list-style:none;margin:0;padding:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border:3px solid var(--ink);border-radius:24px;background:#fff0d9}
   #slides::-webkit-scrollbar{display:none}
@@ -1094,6 +1095,15 @@ track.addEventListener("scroll", mark, { passive: true });
 dots.forEach((d, i) => d.onclick = () => track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }));
 mark();
 /* Phone bar with the running price: shown while designing, until the real button is on screen */
+/* Inside a HitPay page (see hitpay-page-embed-code.txt): that page adds the Taggie to the cart and lines this box up with the screen */
+const shop = location.search === "?shop" && parent !== window;
+const tell = msg => parent.postMessage(msg, "https://melbry.co");
+if (shop) {
+  document.documentElement.classList.add("inShop");
+  let last = 0;
+  addEventListener("scroll", () => { if (last < 8 && scrollY >= 8) tell({ taggiesFill: true }); last = scrollY; }, { passive: true });
+  $("cart").addEventListener("click", e => { if (e.defaultPrevented) return; e.preventDefault(); tell({ taggie: toCode(state) }); });
+}
 const place = () => {
   const top = document.querySelector(".grid").getBoundingClientRect().top, cart = $("cart").getBoundingClientRect().top;
   $("bar").hidden = !(top < innerHeight * .5 && cart > innerHeight - 40);
