@@ -4,8 +4,9 @@ Static pages, served by GitHub Pages at https://taggies.melbry.co. A change on `
 
 | Address | File | What it is |
 |---|---|---|
-| `/` | `index.html` | Sends visitors to `/design` |
-| `/design` | `design/index.html` | Design your pet tag |
+| `/`, `/design` | `index.html`, `design/index.html` | Send visitors to the Taggies page at melbry.co/taggies |
+| `/shop-test` | `shop-test/index.html` | The Taggies page itself. melbry.co/taggies shows it in a frame, so keep this address |
+| `/shop-test/hitpay-embed-code.txt` | same | The code in the Embed Code section of melbry.co/taggies |
 | `/nfc` | `nfc/index.html` | NFC tag page: the owner's form, and the page a finder sees |
 | `/nfc/setup` | `nfc/setup.html` | Setup guide, opened by the QR code on the Taggies card |
 
