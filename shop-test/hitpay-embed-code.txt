@@ -1,0 +1,106 @@
+<iframe id="taggies-page" src="https://taggies.melbry.co/shop-test/?shop" title="Design your Taggie" allow="clipboard-write" style="display:block;width:100%;height:calc(100vh - 88px);border:0;background:#ffd699"></iframe>
+<div id="taggie-box" role="dialog" aria-label="Your Taggie" style="display:none;position:fixed;z-index:3000;left:16px;right:16px;bottom:16px;max-width:420px;margin:0 auto;padding:22px 20px;border:3px solid #5a2323;border-radius:20px;background:#fff7ea;color:#5a2323;text-align:center;box-shadow:0 8px 30px rgba(90,35,35,.35);max-height:80vh;overflow:auto">
+<div id="taggie-status" role="status" style="font-size:18px;line-height:1.5;font-weight:700;overflow-wrap:anywhere"></div>
+<button id="taggie-close" type="button" style="margin-top:10px;padding:10px 16px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">Keep designing</button>
+</div>
+<script>
+/* MelBry.co: shows the Taggies page here and adds the finished Taggie to the cart. */
+(function () {
+  var PRODUCT = "a395f315-86ac-48ac-b404-06f45d58fe80";   // TAGGIES - Make Your Own
+  var PRODUCT_PAGE = "/product/taggies-make-your-own";
+  var busy = false;
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function say(text) {
+    var box = document.getElementById("taggie-status");
+    if (box) { box.textContent = text; document.getElementById("taggie-box").style.display = "block"; }
+    return box;
+  }
+  function showCart(id) {   // a normal link, as HitPay doesn't let embed code move the customer to another page
+    var box = say("Your Taggie is in the cart!"), link = document.createElement("a");
+    if (!box) return;
+    link.href = "/cart/" + id;
+    link.textContent = "View cart";
+    link.style.cssText = "display:block;margin:14px 0 0;padding:13px 30px;border-radius:99px;background:#5a2323;color:#fff6e6;font-weight:700;text-decoration:none";
+    box.append(link);
+  }
+  function offerCode(code) {   // if adding fails, the customer can still order by pasting the code
+    var box = say("We couldn't add your Taggie by itself. Copy this design code, then paste it on the Taggies page: ");
+    if (!box) return;
+    var words = document.createElement("strong"), link = document.createElement("a");
+    words.textContent = code;
+    words.style.display = "block";
+    link.href = PRODUCT_PAGE;
+    link.textContent = "Go to the Taggies page";
+    link.style.textDecoration = "underline";
+    box.append(words, link);
+  }
+  async function shopStores() {
+    for (var i = 0; i < 60; i++) {
+      var app = document.querySelector("#__nuxt"), vue = app && app.__vue_app__;
+      var stores = vue && vue.config.globalProperties.$pinia && vue.config.globalProperties.$pinia._s;
+      if (stores && stores.get("product") && stores.get("cart") && document.getElementById("taggie-status")) return stores;
+      await wait(250);
+    }
+    throw new Error("The shop didn't load");
+  }
+  async function add(code) {
+    if (busy || typeof code !== "string" || !/^MB\d+\.[\w.%~!*'()-]+$/.test(code)) return;
+    busy = true;
+    var hasName = /\.name-/.test(code), hasNfc = !/\.facetext-/.test(code);
+    try {
+      var stores = await shopStores(), shop = stores.get("product"), cart = stores.get("cart");
+      say("Adding your Taggie to the cart…");
+      var product = await shop.getProduct(PRODUCT);
+      var addOns = product.product_add_ons.map(function (a) {
+        var first = a.option_values[0], value = first.option_value;
+        if (a.option_type === "text") value = code;
+        else if (!(/nfc/i.test(a.name) ? hasNfc : /name/i.test(a.name) && hasName)) return null;
+        return { id: a.id, name: a.name, option_values: [{ option_price: first.option_price, option_value: value }] };
+      }).filter(Boolean);
+      shop.initProductSelection(PRODUCT, product);
+      shop.setQuantity(PRODUCT, 1);
+      shop.setSelectedAddons(PRODUCT, addOns);
+      var done = await shop.handleAddToCart(PRODUCT, false);
+      if (!done || !done.success) throw new Error(done && done.error);
+      showCart(cart.cartId);
+    } catch (e) {
+      console.warn("Taggie add to cart:", e);
+      offerCode(code);
+    }
+    busy = false;
+  }
+  function fit() {   // fills the screen under the shop's menu, edge to edge
+    var page = document.getElementById("taggies-page"), menu = document.querySelector("header"), space = menu ? menu.offsetHeight : 0;
+    if (!page) return;
+    var title = document.querySelector('[data-sid="PageTitle"]');
+    if (title) title.style.display = "none";   // the Taggies page has its own heading
+    for (var el = page.parentElement; el && el.tagName !== "MAIN"; el = el.parentElement) {
+      el.style.overflow = "visible"; el.style.maxWidth = "none"; el.style.padding = "0"; el.style.margin = "0";
+    }
+    page.style.height = "calc(100vh - " + space + "px)";
+    if (window.CSS && CSS.supports("height", "100dvh")) page.style.height = "calc(100dvh - " + space + "px)";
+    page.style.scrollMarginTop = space + "px";
+  }
+  function fromLink() {   // the Taggies page opened by itself comes here with #taggie=DESIGN-CODE
+    var found = location.hash.match(/^#taggie=(.+)$/), code;
+    if (!found) return;
+    try { code = decodeURIComponent(found[1]); } catch (e) { return; }
+    history.replaceState(history.state, "", location.pathname + location.search);   // a refresh must not add it twice
+    add(code);
+  }
+  function hear(e) {
+    var page = document.getElementById("taggies-page");
+    if (e.origin !== "https://taggies.melbry.co" || !page || e.source !== page.contentWindow || !e.data) return;
+    if (e.data.taggie) add(e.data.taggie);
+    if (e.data.taggiesFill) page.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  if (window.taggieHear) window.removeEventListener("message", window.taggieHear);
+  window.taggieHear = hear;
+  window.addEventListener("message", hear);
+  window.addEventListener("resize", fit);
+  document.getElementById("taggie-close").onclick = function () { document.getElementById("taggie-box").style.display = "none"; };
+  fit();
+  fromLink();
+})();
+</script>
