@@ -93,18 +93,17 @@
   #slides li{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column}
   #slides img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
   #s-nfc img{object-position:50% 72%}
-  #slides p{flex:1;margin:0;padding:10px 16px;background:var(--card);font-weight:800;border-top:3px solid var(--ink)}
   .thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
   .thumbs button{padding:0;border:3px solid transparent;border-radius:14px;background:none;cursor:pointer;overflow:hidden}
   .thumbs button[aria-pressed=true]{border-color:var(--ink)}
   .thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-  .about h1{font-size:clamp(48px,7vw,76px)}
+  .plogo{display:block;width:min(360px,100%);height:auto;margin:-6px 0 -6px -6px}
+  .dlogo{display:block;width:min(560px,94%);height:auto;margin:0 auto}
   .about p{margin:12px 0;font-size:18px;max-width:42ch}
   .about .price{font-size:26px;font-weight:800;margin:14px 0 0}
   .facts{list-style:none;margin:18px 0 22px;padding:0;max-width:46ch}
   .facts li{padding:9px 0;border-top:2px solid rgb(90 35 35/.18)}
-  .go{display:flex;align-items:center;justify-content:center;min-height:56px;font-size:19px;text-decoration:none;background:var(--ink);color:#fff}
-  .big{font-size:clamp(30px,4.6vw,44px);margin:56px 0 18px;scroll-margin-top:12px}
+  .big{text-align:center;font-size:clamp(30px,4.6vw,44px);margin:56px 0 18px;scroll-margin-top:12px}
   #sum{margin:8px 0 14px}
   #sum div{display:flex;justify-content:space-between;padding:4px 0}
   #sum dd{margin:0;font-variant-numeric:tabular-nums}
@@ -142,11 +141,11 @@
     <nav><a href="https://melbry.co/shop" target="_top">Shop</a><a href="https://www.instagram.com/melbry.co" target="_blank" rel="noopener">Instagram</a></nav></header>
   <section class="intro">
     <div class="photos" role="region" aria-label="Photos of Taggies">
-      <ul id="slides" tabindex="0"><li id="s-s3"><img src="img/s3.jpg" alt="Grey and white Whisky Taggie on a red collar"><p>Clips onto their collar</p></li><li id="s-nfc"><img src="img/nfc.jpg" alt="NFC Taggie on a collar beside a phone that shows the page Hi, I'm Whisky" loading=lazy><p>With NFC, a tap opens your cat's contact page</p></li><li id="s-g1"><img src="img/g1.jpg" alt="Whisky Taggie held between two fingers" loading=lazy><p>Raised details you can feel</p></li><li id="s-g3"><img src="img/g3.jpg" alt="Ginger Mango Taggie resting on a palm" loading=lazy><p>Small and light in your hand</p></li><li id="s-s2"><img src="img/s2.jpg" alt="Ginger Taggie with a yellow Mango name tag" loading=lazy><p>Add a name tag in their colour</p></li><li id="s-s1"><img src="img/s1.jpg" alt="Ginger tabby Taggie on a gold ring" loading=lazy><p>Or keep one on your keys</p></li></ul>
+      <ul id="slides" tabindex="0"><li id="s-s3"><img src="img/s3.jpg" alt="Grey and white Whisky Taggie on a red collar"></li><li id="s-nfc"><img src="img/nfc.jpg" alt="NFC Taggie on a collar beside a phone that shows the page Hi, I'm Whisky" loading=lazy></li><li id="s-g1"><img src="img/g1.jpg" alt="Whisky Taggie held between two fingers" loading=lazy></li><li id="s-g3"><img src="img/g3.jpg" alt="Ginger Mango Taggie resting on a palm" loading=lazy></li><li id="s-s2"><img src="img/s2.jpg" alt="Ginger Taggie with a yellow Mango name tag" loading=lazy></li><li id="s-s1"><img src="img/s1.jpg" alt="Ginger tabby Taggie on a gold ring" loading=lazy></li></ul>
       <div class="thumbs" id="thumbs"><button type="button" aria-label="Photo 1: Clips onto their collar"><img src="img/s3.jpg" alt=""></button><button type="button" aria-label="Photo 2: With NFC, a tap opens your cat's contact page"><img src="img/nfc.jpg" alt=""></button><button type="button" aria-label="Photo 3: Raised details you can feel"><img src="img/g1.jpg" alt=""></button><button type="button" aria-label="Photo 4: Small and light in your hand"><img src="img/g3.jpg" alt=""></button><button type="button" aria-label="Photo 5: Add a name tag in their colour"><img src="img/s2.jpg" alt=""></button><button type="button" aria-label="Photo 6: Or keep one on your keys"><img src="img/s1.jpg" alt=""></button></div>
     </div>
     <div class="about">
-      <h1>Taggies</h1>
+      <h1><img class="plogo" src="img/taggies-logo.webp" alt="Taggies" width="900" height="276"></h1>
       <p class="price">From SGD <span class="from"></span></p>
       <p>A cat tag with your own cat's face. Pick their coat, markings, eyes and name, and watch it come together as you go.</p>
       <ul class="facts">
@@ -155,10 +154,9 @@
         <li><b>Size</b> is about 3 cm across, with a ring at the top.</li>
         <li><b>Delivery</b> in Singapore is SGD 2.90 per order.</li>
       </ul>
-      <a class="btn go" href="#design">Design your Taggie</a>
     </div>
   </section>
-  <h2 class="big" id="design">Design your Taggie</h2>
+  <h2 class="big" id="design"><img class="dlogo" src="img/design-your-taggie.webp" alt="Design your Taggie" width="1400" height="191"></h2>
   <div class="grid">
     <div class="stage">
       <button class="btn" id="flip" type="button">Flip</button>
